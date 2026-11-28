@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chamber Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#eef3ee;--card:#fbfdfb;--ink:#17261f;--mute:#5d6f65;--line:#d5dfd7;--ok:#2f7d4f;--bad:#c2410c;--warn:#b7791f;--hum:#1f6f8b;--tmp:#c2410c;--bar:#dfe8e1}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a15;--card:#16241d;--ink:#e6f0e9;--mute:#8da396;--line:#26382e;--ok:#5fc08a;--bad:#ff8a5c;--warn:#e8b45a;--hum:#5cb8d6;--tmp:#ff8a5c;--bar:#22352b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+h1,h2,.big{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:20px}
+h1{font-size:1.6rem;margin:0;font-weight:800}
+.sub{color:var(--mute);font-size:.9rem}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;font-weight:600;border:1px solid var(--line);background:var(--card)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mute)}
+.pill.ok .dot{background:var(--ok)}.pill.bad .dot{background:var(--bad)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.grid .card{margin:0}
+.lbl{color:var(--mute);font-size:.9rem}
+.big{font-size:3.6rem;font-weight:800;line-height:1.05;margin:4px 0 14px}
+.big small{font-size:1.4rem;font-weight:600;color:var(--mute);margin-left:4px}
+.card.out .big{color:var(--bad)}
+.range{position:relative;height:10px;border-radius:6px;background:var(--bar)}
+.range .band{position:absolute;top:0;bottom:0;border-radius:6px;background:color-mix(in srgb,var(--ok) 35%,transparent)}
+.range .mark{position:absolute;top:-5px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.ends{display:flex;justify-content:space-between;color:var(--mute);font-size:.8rem;margin-top:8px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+h2{font-size:1.15rem;margin:0}
+.tabs button{font:inherit;border:1px solid var(--line);background:transparent;color:var(--ink);padding:4px 12px;border-radius:99px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs button:focus-visible{outline:2px solid var(--hum);outline-offset:2px}
+.chart{height:300px}
+.alert{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.alert:first-child{border-top:0}
+.tag{flex:none;font-size:.8rem;font-weight:600;padding:2px 10px;border-radius:99px;height:fit-content;color:#fff;background:var(--bad)}
+.tag.off{background:var(--warn)}
+.empty{color:var(--mute);padding:8px 0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;border-top:0}
+td.bad{color:var(--bad);font-weight:600}
+#err{display:none;border-color:var(--bad);color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Chamber monitor</h1><div class="sub" id="updated">Loading…</div></div>
+  <div class="pill" id="conn"><span class="dot"></span><span id="connTxt">Checking…</span></div>
+</header>
+
+<div class="card" id="err"></div>
+
+<section class="grid" aria-label="Latest reading">
+  <div class="card" id="tCard"><div class="lbl">Temperature</div><div class="big"><span id="tVal">–</span><small>°C</small></div>
+    <div class="range"><div class="band" id="tBand"></div><div class="mark" id="tMark"></div></div>
+    <div class="ends"><span id="tMin"></span><span>Allowed range</span><span id="tMax"></span></div></div>
+  <div class="card" id="hCard"><div class="lbl">Humidity</div><div class="big"><span id="hVal">–</span><small>%</small></div>
+    <div class="range"><div class="band" id="hBand"></div><div class="mark" id="hMark"></div></div>
+    <div class="ends"><span id="hMin"></span><span>Allowed range</span><span id="hMax"></span></div></div>
+</section>
+
+<section class="card">
+  <div class="head"><h2>History</h2>
+    <div class="tabs" id="tabs">
+      <button data-h="6" aria-pressed="false">6 h</button>
+      <button data-h="24" aria-pressed="true">24 h</button>
+      <button data-h="168" aria-pressed="false">7 days</button>
+      <button data-h="0" aria-pressed="false">All</button>
+    </div></div>
+  <div class="chart"><canvas id="chart" role="img" aria-label="Temperature and humidity history"></canvas></div>
+</section>
+
+<section class="card">
+  <div class="head"><h2>Alerts</h2><span class="sub" id="alertSub"></span></div>
+  <div id="alerts"></div>
+</section>
+
+<section class="card">
+  <h2 style="margin-bottom:8px">Recent readings</h2>
+  <div class="scroll"><table><thead><tr><th>Time</th><th>Temp (°C)</th><th>Humidity (%)</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</main>
+
+<script>
+// Paste your deployed Apps Script web app URL (the one ending in /exec).
+// Leave empty to preview with sample data.
+const DATA_URL = "https://script.google.com/macros/s/AKfycbwsLpzgpd8FNMEF1TYzifsYu9UN4s1XUICh67JLJEb7KQWU-Y0vvzhsDNtCbl-aGZNi/exec";
+const REFRESH_MS = 60000;
+
+let DATA = {config:{TEMP_MIN:15,TEMP_MAX:25,HUM_MIN:90,HUM_MAX:100,MAX_INACTIVITY_MINUTES:60},readings:[]};
+let hours = 24, chart;
+const $ = id => document.getElementById(id);
+const fmt = t => new Date(t).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+const ago = ms => { const m = Math.round(ms/60000); if (m < 1) return "just now"; if (m < 60) return m+" min ago"; const h = Math.floor(m/60); return h < 24 ? h+" h "+(m%60)+" min ago" : Math.floor(h/24)+" d ago"; };
+
+function demo() {
+  const r = [], now = Date.now();
+  for (let i = 2000; i >= 0; i--) {
+    const t = now - i*5*60000 - 20*60000;
+    if (t > now-9*3600000 && t < now-8*3600000) continue; // simulated outage
+    let temp = 20 + 3*Math.sin(i/60) + Math.random()-.5, hum = 95 + 3*Math.sin(i/90) + Math.random();
+    if (i > 300 && i < 330) hum = 86 + Math.random();
+    hum = Math.min(hum, 100);
+    r.push({t, temp:+temp.toFixed(1), hum:+hum.toFixed(1), status:""});
+  }
+  return {config:DATA.config, readings:r};
+}
+
+async function load() {
+  try {
+    if (!DATA_URL) { DATA = demo(); $("err").style.display = "block"; $("err").textContent = "Showing sample data. Set DATA_URL in this file to connect your sheet."; $("err").style.color = "var(--mute)"; $("err").style.borderColor = "var(--line)"; }
+    else {
+      const res = await fetch(DATA_URL); if (!res.ok) throw new Error("HTTP " + res.status);
+      DATA = await res.json(); $("err").style.display = "none";
+    }
+    DATA.readings.sort((a,b) => a.t-b.t);
+  } catch (e) {
+    $("err").style.display = "block"; $("err").style.color = "var(--bad)"; $("err").style.borderColor = "var(--bad)";
+    $("err").textContent = "Couldn't load data (" + e.message + "). Check that the web app is deployed with access set to “Anyone”.";
+  }
+  render();
+}
+
+function gauge(prefix, v, lo, hi) {
+  // scale shows the allowed band in the middle third with margin either side
+  const pad = (hi-lo)*0.5, min = lo-pad, max = hi+pad;
+  const pos = x => Math.max(0, Math.min(100, (x-min)/(max-min)*100));
+  $(prefix+"Band").style.left = pos(lo)+"%"; $(prefix+"Band").style.width = (pos(hi)-pos(lo))+"%";
+  $(prefix+"Mark").style.left = pos(v)+"%";
+  $(prefix+"Min").textContent = lo; $(prefix+"Max").textContent = hi;
+}
+
+function render() {
+  const {config:c, readings:R} = DATA;
+  const last = R[R.length-1];
+  if (!last) { $("updated").textContent = "No readings yet"; return; }
+  const age = Date.now() - last.t, offline = age > c.MAX_INACTIVITY_MINUTES*60000;
+  $("updated").textContent = "Last reading " + ago(age) + " · " + fmt(last.t);
+  $("conn").className = "pill " + (offline ? "bad" : "ok");
+  $("connTxt").textContent = offline ? "Offline" : "Online";
+  $("tVal").textContent = last.temp.toFixed(1); $("hVal").textContent = last.hum.toFixed(1);
+  $("tCard").classList.toggle("out", last.temp < c.TEMP_MIN || last.temp > c.TEMP_MAX);
+  $("hCard").classList.toggle("out", last.hum < c.HUM_MIN || last.hum > c.HUM_MAX);
+  gauge("t", last.temp, c.TEMP_MIN, c.TEMP_MAX); gauge("h", last.hum, c.HUM_MIN, c.HUM_MAX);
+  drawChart(); drawAlerts(offline, age); drawRows();
+}
+
+function drawChart() {
+  const {config:c, readings:R} = DATA;
+  let pts = hours ? R.filter(r => r.t > Date.now()-hours*3600000) : R;
+  const step = Math.ceil(pts.length/300); if (step > 1) pts = pts.filter((_, i) => i % step === 0);
+  const labels = pts.map(p => hours && hours <= 24 ? new Date(p.t).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : fmt(p.t));
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const ds = [
+    {label:"Temperature (°C)", data:pts.map(p=>p.temp), borderColor:css("--tmp"), yAxisID:"y", pointRadius:0, borderWidth:2, tension:.3},
+    {label:"Humidity (%)", data:pts.map(p=>p.hum), borderColor:css("--hum"), yAxisID:"y1", pointRadius:0, borderWidth:2, tension:.3}
+  ];
+  const grid = {color:css("--line")}, tick = {color:css("--mute")};
+  if (chart) chart.destroy();
+  chart = new Chart($("chart"), {type:"line", data:{labels, datasets:ds}, options:{
+    responsive:true, maintainAspectRatio:false, interaction:{mode:"index", intersect:false}, animation:false,
+    plugins:{legend:{labels:{color:css("--ink")}}},
+    scales:{x:{grid, ticks:{...tick, maxTicksLimit:8}}, y:{position:"left", grid, ticks:tick, title:{display:true, text:"°C", color:css("--tmp")}},
+            y1:{position:"right", grid:{drawOnChartArea:false}, ticks:tick, title:{display:true, text:"%", color:css("--hum")}}}}});
+}
+
+function drawAlerts(offline, age) {
+  const {config:c, readings:R} = DATA, ev = [];
+  const track = (name, key, lo, hi, unit) => {
+    let cur = null;
+    R.forEach(r => {
+      const v = r[key], bad = v < lo || v > hi;
+      if (bad) { if (!cur) cur = {name, start:r.t, end:r.t, peak:v, n:0}; cur.end = r.t; cur.n++; if (Math.abs(v-(lo+hi)/2) > Math.abs(cur.peak-(lo+hi)/2)) cur.peak = v; }
+      else if (cur) { ev.push({...cur, unit, lo, hi, kind:"range", done:true}); cur = null; }
+    });
+    if (cur) ev.push({...cur, unit, lo, hi, kind:"range", done:false});
+  };
+  track("Temperature", "temp", c.TEMP_MIN, c.TEMP_MAX, "°C");
+  track("Humidity", "hum", c.HUM_MIN, c.HUM_MAX, "%");
+  for (let i = 1; i < R.length; i++) {
+    const gap = R[i].t - R[i-1].t;
+    if (gap > c.MAX_INACTIVITY_MINUTES*60000) ev.push({kind:"gap", start:R[i-1].t, end:R[i].t, done:true});
+  }
+  if (offline) ev.push({kind:"gap", start:R[R.length-1].t, end:Date.now(), done:false});
+  ev.sort((a,b) => b.start-a.start);
+  const shown = ev.slice(0, 15);
+  $("alertSub").textContent = ev.length ? ev.length + " in the loaded history" : "";
+  $("alerts").innerHTML = shown.length ? shown.map(e => {
+    if (e.kind === "gap") return `<div class="alert"><span class="tag off">Offline</span><div><strong>No data for ${Math.round((e.end-e.start)/60000)} min</strong><div class="sub">${fmt(e.start)} to ${e.done ? fmt(e.end) : "now (still offline)"}</div></div></div>`;
+    const dir = e.peak > e.hi ? "above" : "below";
+    return `<div class="alert"><span class="tag">${e.name}</span><div><strong>${e.peak}${e.unit} (${dir} ${dir==="above"?e.hi:e.lo}${e.unit})</strong><div class="sub">${fmt(e.start)}${e.n > 1 ? " to " + (e.done ? fmt(e.end) : "now (ongoing)") : ""} · ${e.n} reading${e.n>1?"s":""}</div></div></div>`;
+  }).join("") : `<div class="empty">No alerts in the loaded history. Everything stayed in range.</div>`;
+}
+
+function drawRows() {
+  const {config:c, readings:R} = DATA;
+  $("rows").innerHTML = R.slice(-25).reverse().map(r => {
+    const tb = r.temp < c.TEMP_MIN || r.temp > c.TEMP_MAX, hb = r.hum < c.HUM_MIN || r.hum > c.HUM_MAX;
+    return `<tr><td>${fmt(r.t)}</td><td class="${tb?"bad":""}">${r.temp.toFixed(1)}</td><td class="${hb?"bad":""}">${r.hum.toFixed(1)}</td><td>${tb||hb ? (tb?"Temp out of range":"") + (tb&&hb?", ":"") + (hb?"Humidity out of range":"") : "Normal"}</td></tr>`;
+  }).join("");
+}
+
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  hours = +b.dataset.h;
+  document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  drawChart();
+});
+load(); setInterval(load, REFRESH_MS);
+</script>
+</body>
+</html>
