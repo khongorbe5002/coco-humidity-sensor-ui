@@ -8,8 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{--bg:#eef3ee;--card:#fbfdfb;--ink:#17261f;--mute:#5d6f65;--line:#d5dfd7;--ok:#2f7d4f;--bad:#c2410c;--warn:#b7791f;--hum:#1f6f8b;--tmp:#c2410c;--bar:#dfe8e1}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1a15;--card:#16241d;--ink:#e6f0e9;--mute:#8da396;--line:#26382e;--ok:#5fc08a;--bad:#ff8a5c;--warn:#e8b45a;--hum:#5cb8d6;--tmp:#ff8a5c;--bar:#22352b}}
+:root{--bg:#e6ecf6;--card:#fbfcff;--ink:#0d1f45;--mute:#58698c;--line:#ccd6e8;--ok:#1f8a6b;--bad:#c2410c;--warn:#b7791f;--hum:#2458b5;--tmp:#d1620f;--bar:#d6dfef}
+@media (prefers-color-scheme:dark){:root{--bg:#091329;--card:#0f1e3d;--ink:#e3eaf8;--mute:#8c9fc4;--line:#1e3158;--ok:#4fc3a1;--bad:#ff8a5c;--warn:#e8b45a;--hum:#6aa9ff;--tmp:#ff9d6e;--bar:#18294d}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
 h1,h2,.big{font-family:"Bricolage Grotesque",system-ui,sans-serif}
@@ -48,6 +48,20 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
 th{color:var(--mute);font-weight:600;border-top:0}
 td.bad{color:var(--bad);font-weight:600}
+.btn{font:inherit;border:1px solid var(--line);background:transparent;color:var(--ink);padding:4px 12px;border-radius:8px;cursor:pointer}
+.btn:hover{background:var(--bar)}.btn:focus-visible{outline:2px solid var(--hum);outline-offset:2px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.chamber{display:block;width:100%;height:auto;max-height:260px}
+.chamber .box{stroke:var(--mute)}.chamber.flag .box{stroke:var(--bad)}
+.chamber .canoe{stroke:var(--ink)}
+.chamber .mist{stroke:var(--hum);stroke-dasharray:3 7;animation:rise 3s linear infinite}
+@keyframes rise{to{stroke-dashoffset:-20}}
+@media (prefers-reduced-motion:reduce){.chamber .mist{animation:none}}
+a.btn{text-decoration:none;display:inline-block}
+details.card summary{cursor:pointer;font:600 1.15rem "Bricolage Grotesque",system-ui,sans-serif}
+details.card ol{padding-left:22px;margin:14px 0 0}details.card li{margin-bottom:8px}
+code{background:var(--bar);padding:1px 6px;border-radius:5px;font-size:.88em}
+pre{background:var(--bar);padding:12px 14px;border-radius:10px;overflow-x:auto;font-size:.88em;margin:8px 0}
 #err{display:none;border-color:var(--bad);color:var(--bad)}
 </style>
 </head>
@@ -59,6 +73,30 @@ td.bad{color:var(--bad);font-weight:600}
 </header>
 
 <div class="card" id="err"></div>
+
+<section class="card" aria-label="Curing chamber">
+  <div class="head"><h2>Curing chamber</h2><span class="sub" id="chamberSub"></span></div>
+  <svg id="chamber" class="chamber" viewBox="0 0 640 230" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Wireframe of a canoe resting on two cradles inside a curing chamber">
+    <g class="box">
+      <rect x="40" y="46" width="500" height="150"/><rect x="100" y="16" width="500" height="150"/>
+      <line x1="40" y1="46" x2="100" y2="16"/><line x1="540" y1="46" x2="600" y2="16"/>
+      <line x1="40" y1="196" x2="100" y2="166"/><line x1="540" y1="196" x2="600" y2="166"/>
+      <rect x="560" y="40" width="22" height="30" stroke-dasharray="3 3"/>
+    </g>
+    <g class="canoe">
+      <path d="M110 100 Q320 134 530 100"/>
+      <path d="M118 104 Q320 142 522 104" stroke-dasharray="4 4" opacity=".6"/>
+      <path d="M110 100 Q125 150 210 152 L430 152 Q515 150 530 100"/>
+      <g opacity=".55"><line x1="150" y1="109.9" x2="150" y2="141.5"/><line x1="185" y1="114.0" x2="185" y2="150.2"/><line x1="220" y1="117.1" x2="220" y2="152.0"/><line x1="255" y1="119.4" x2="255" y2="152.0"/><line x1="290" y1="120.7" x2="290" y2="152.0"/><line x1="325" y1="121.0" x2="325" y2="152.0"/><line x1="360" y1="120.4" x2="360" y2="152.0"/><line x1="395" y1="118.8" x2="395" y2="152.0"/><line x1="430" y1="116.3" x2="430" y2="152.0"/><line x1="465" y1="112.9" x2="465" y2="148.6"/></g>
+      <path d="M110 100 L102 88 M530 100 L538 88"/>
+      <path d="M200 152 L186 196 M260 152 L274 196 M380 152 L366 196 M440 152 L454 196" stroke-dasharray="none" opacity=".7"/>
+    </g>
+    <g class="box"><rect x="62" y="166" width="42" height="30"/><line x1="70" y1="174" x2="96" y2="174"/><line x1="70" y1="182" x2="96" y2="182"/></g>
+    <path class="mist" d="M83 160 C 70 140, 100 130, 88 112 S 120 90, 112 76"/>
+    <path class="mist" d="M94 160 C 106 142, 84 128, 100 108"/>
+    <text id="svT" x="124" y="40" fill="currentColor" stroke="none" font-size="14" font-family="Bricolage Grotesque, system-ui, sans-serif" style="fill:var(--ink)"></text>
+  </svg>
+</section>
 
 <section class="grid" aria-label="Latest reading">
   <div class="card" id="tCard"><div class="lbl">Temperature</div><div class="big"><span id="tVal">–</span><small>°C</small></div>
@@ -76,7 +114,8 @@ td.bad{color:var(--bad);font-weight:600}
       <button data-h="24" aria-pressed="true">24 h</button>
       <button data-h="168" aria-pressed="false">7 days</button>
       <button data-h="0" aria-pressed="false">All</button>
-    </div></div>
+    </div>
+    <div class="tools"><a class="btn" id="sheetBtn" target="_blank" rel="noopener" style="display:none">Open sheet</a><button class="btn" id="csvBtn">Export CSV</button><button class="btn" id="pngBtn">Save image</button></div></div>
   <div class="chart"><canvas id="chart" role="img" aria-label="Temperature and humidity history"></canvas></div>
 </section>
 
@@ -89,12 +128,33 @@ td.bad{color:var(--bad);font-weight:600}
   <h2 style="margin-bottom:8px">Recent readings</h2>
   <div class="scroll"><table><thead><tr><th>Time</th><th>Temp (°C)</th><th>Humidity (%)</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
+<details class="card" id="howto">
+  <summary>How to change the alert ranges</summary>
+  <p class="sub" style="margin:10px 0 0">The ranges live in your Google Apps Script, and this page reads them from there. Once you change them, the readings, gauges and alerts here update automatically.</p>
+  <ol>
+    <li>Open your Google Sheet and choose <strong>Extensions → Apps Script</strong>.</li>
+    <li>Edit the values at the top of the script:
+<pre>const TEMP_MIN = 15;
+const TEMP_MAX = 25;
+const HUM_MIN = 90;
+const HUM_MAX = 100;
+const MAX_INACTIVITY_MINUTES = 60;
+const ALERT_COOLDOWN_HOURS = 2;</pre></li>
+    <li>Press <strong>Ctrl+S</strong> (Cmd+S on Mac) to save.</li>
+    <li>Choose <strong>Deploy → Manage deployments</strong>, click the pencil icon, set <strong>Version</strong> to <strong>New version</strong>, then click <strong>Deploy</strong>. Without this step the ESP32 and this page keep using the old limits. The web app URL stays the same.</li>
+    <li>Optional: run <code>resetAllTimers</code> from the function dropdown so a new alert email can go out right away instead of waiting for the cooldown.</li>
+    <li>Reload this page. New ranges show up within a minute.</li>
+  </ol>
+  <p class="sub" style="margin-bottom:0">Past rows in the sheet keep the status they were logged with. Only new readings use the new limits in the sheet, while this page applies the current limits to everything it shows.</p>
+</details>
 </main>
 
 <script>
 // Paste your deployed Apps Script web app URL (the one ending in /exec).
 // Leave empty to preview with sample data.
-const DATA_URL = "https://script.google.com/macros/s/AKfycbwsLpzgpd8FNMEF1TYzifsYu9UN4s1XUICh67JLJEb7KQWU-Y0vvzhsDNtCbl-aGZNi/exec";
+const DATA_URL = "";
+// Optional: your Google Sheet link, shown as an "Open sheet" button.
+const SHEET_URL = "";
 const REFRESH_MS = 60000;
 
 let DATA = {config:{TEMP_MIN:15,TEMP_MAX:25,HUM_MIN:90,HUM_MAX:100,MAX_INACTIVITY_MINUTES:60},readings:[]};
@@ -113,7 +173,7 @@ function demo() {
     hum = Math.min(hum, 100);
     r.push({t, temp:+temp.toFixed(1), hum:+hum.toFixed(1), status:""});
   }
-  return {config:DATA.config, readings:r};
+  return {config:{TEMP_MIN:15,TEMP_MAX:25,HUM_MIN:90,HUM_MAX:100,MAX_INACTIVITY_MINUTES:60}, readings:r};
 }
 
 async function load() {
@@ -152,6 +212,10 @@ function render() {
   $("tCard").classList.toggle("out", last.temp < c.TEMP_MIN || last.temp > c.TEMP_MAX);
   $("hCard").classList.toggle("out", last.hum < c.HUM_MIN || last.hum > c.HUM_MAX);
   gauge("t", last.temp, c.TEMP_MIN, c.TEMP_MAX); gauge("h", last.hum, c.HUM_MIN, c.HUM_MAX);
+  const flagged = offline || $("tCard").classList.contains("out") || $("hCard").classList.contains("out");
+  $("chamber").classList.toggle("flag", flagged);
+  $("svT").textContent = last.temp.toFixed(1) + " °C · " + last.hum.toFixed(1) + " % RH";
+  $("chamberSub").textContent = offline ? "Sensor offline" : flagged ? "Out of range" : "Within range";
   drawChart(); drawAlerts(offline, age); drawRows();
 }
 
@@ -210,12 +274,26 @@ function drawRows() {
   }).join("");
 }
 
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+$("csvBtn").addEventListener("click", () => {
+  const {config:c, readings:R} = DATA, rows = hours ? R.filter(r => r.t > Date.now()-hours*3600000) : R;
+  const st = r => { const o = []; if (r.temp < c.TEMP_MIN || r.temp > c.TEMP_MAX) o.push("Temp out of range"); if (r.hum < c.HUM_MIN || r.hum > c.HUM_MAX) o.push("Humidity out of range"); return o.join("; ") || "Normal"; };
+  const csv = "time,temperature_c,humidity_pct,status\n" + rows.map(r => [new Date(r.t).toISOString(), r.temp, r.hum, st(r)].join(",")).join("\n");
+  download(new Blob([csv], {type:"text/csv"}), "chamber-readings.csv");
+});
+$("pngBtn").addEventListener("click", () => {
+  if (!chart) return;
+  const src = chart.canvas, o = document.createElement("canvas"); o.width = src.width; o.height = src.height;
+  const x = o.getContext("2d"); x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--card").trim(); x.fillRect(0, 0, o.width, o.height); x.drawImage(src, 0, 0);
+  o.toBlob(b => download(b, "chamber-chart.png"));
+});
 $("tabs").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   hours = +b.dataset.h;
   document.querySelectorAll("#tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
   drawChart();
 });
+if (SHEET_URL) { $("sheetBtn").href = SHEET_URL; $("sheetBtn").style.display = "inline-block"; }
 load(); setInterval(load, REFRESH_MS);
 </script>
 </body>
